@@ -363,14 +363,18 @@ func _assert_dolphin_post_landing_speed(runtime_spec) -> bool:
 	var movement_spec: Variant = runtime_spec.get("movement_spec")
 	if not (movement_spec is Dictionary):
 		return false
-	var post_landing: Variant = Dictionary(movement_spec).get("params", {}).get("post_landing_movement", null)
-	if not (post_landing is Dictionary):
+	var mv_params: Dictionary = Dictionary(movement_spec).get("params", {})
+	# Binary-verified PvZ 1.0.0.1051 (de-pvz@325b222 #1 & #19): dolphin rider
+	# approaches/rides fast (PHASE_DOLPHIN_WALKING 0.89-0.91) and drops to the
+	# default walk range (0.23-0.37) after leaping into PHASE_DOLPHIN_WALKING_IN_POOL.
+	var approach_ok := absf(float(mv_params.get("move_speed_slots_per_sec_min", -1.0)) - 0.89) < 0.001 \
+		and absf(float(mv_params.get("move_speed_slots_per_sec_max", -1.0)) - 0.91) < 0.001
+	var post_landing: Variant = mv_params.get("post_landing_movement", null)
+	if not approach_ok or not (post_landing is Dictionary):
 		return false
 	var params: Dictionary = Dictionary(post_landing).get("params", {})
-	# Original dolphin rider walks fast after landing (de-pvz PickRandomSpeed
-	# PHASE_DOLPHIN_WALKING: 0.89-0.91), pool riding is the slow phase.
-	return absf(float(params.get("move_speed_slots_per_sec_min", -1.0)) - 0.89) < 0.001 \
-		and absf(float(params.get("move_speed_slots_per_sec_max", -1.0)) - 0.91) < 0.001
+	return absf(float(params.get("move_speed_slots_per_sec_min", -1.0)) - 0.23) < 0.001 \
+		and absf(float(params.get("move_speed_slots_per_sec_max", -1.0)) - 0.37) < 0.001
 
 
 func _assert_jack_explode_radius(runtime_spec) -> bool:
@@ -893,10 +897,10 @@ func _validate_yeti_gift() -> bool:
 
 
 func _validate_speed_range() -> bool:
-	# Z-01 (de-pvz PickRandomSpeed :1096-1155): basic zombies spawn with a
-	# speed sampled per-entity from 0.23-0.32 slots/s; the roll must vary
-	# across entities of the same archetype. The production path caches the
-	# roll on the entity (GameState.resolve_ranged_value), so read it back.
+	# Z-01 (de-pvz@325b222 PickRandomSpeed :1096-1155, binary-verified #1):
+	# basic zombies spawn with a speed sampled per-entity from 0.23-0.37 slots/s;
+	# the roll must vary across entities of the same archetype. The production
+	# path caches the roll on the entity (GameState.resolve_ranged_value), so read it back.
 	if _battle == null or not _battle.has_method("step_simulation_ticks"):
 		return false
 	_battle.call("step_simulation_ticks", 10)
@@ -924,12 +928,12 @@ func _validate_speed_range() -> bool:
 			return false
 		speeds.append(float(roll))
 	var min_allowed := 0.23 - 0.0001
-	var max_allowed := 0.32 + 0.0001
+	var max_allowed := 0.37 + 0.0001
 	var distinct: Dictionary = {}
 	for speed_value in speeds:
 		var speed := float(speed_value)
 		if speed < min_allowed or speed > max_allowed:
-			push_error("speed range probe: sampled speed %.4f outside [0.23, 0.32]" % speed)
+			push_error("speed range probe: sampled speed %.4f outside [0.23, 0.37]" % speed)
 			return false
 		distinct[String.num(speed, 4)] = true
 	if distinct.size() < 2:
@@ -1020,9 +1024,9 @@ func _validate_vault_formula() -> bool:
 		push_error("vault formula probe: no post-landing movement spec")
 		return false
 	var params: Dictionary = Dictionary(movement_spec).get("params", {})
-	# Post-vault walking drops to the default range (de-pvz PickRandomSpeed).
+	# Post-vault walking drops to the default range (de-pvz@325b222 PickRandomSpeed 0.23-0.37).
 	if absf(float(params.get("move_speed_slots_per_sec_min", -1.0)) - 0.23) > 0.001 \
-			or absf(float(params.get("move_speed_slots_per_sec_max", -1.0)) - 0.32) > 0.001:
+			or absf(float(params.get("move_speed_slots_per_sec_max", -1.0)) - 0.37) > 0.001:
 		push_error("vault formula probe: post-landing walk is not the default range")
 		return false
 	return true
@@ -1510,10 +1514,9 @@ func _validate_wave_pool() -> bool:
 
 
 func _assert_snorkel_cycle_params(entity: Node) -> bool:
-	# Z-07 (de-pvz UpdateZombieSnorkel :1936-1963): the snorkel stays
-	# submerged and only surfaces to chew - the bite controller suppresses
-	# chewing while submerged and the chew/dive trigger pair drives the
-	# surfaced window.
+	# Z-07 (de-pvz@325b222 #19 PHASE_SNORKEL_WALKING_IN_POOL = 0.3f): the snorkel
+	# swims submerged at fixed 0.3 slots/s, suppresses chewing while submerged,
+	# and only surfaces to chew.
 	var controller_component: Variant = entity.get_node_or_null("ControllerComponent")
 	if controller_component == null:
 		return false
@@ -1522,7 +1525,14 @@ func _assert_snorkel_cycle_params(entity: Node) -> bool:
 		if spec is Dictionary and StringName(Dictionary(spec).get("controller_id", StringName())) == &"core.bite":
 			if PackedStringArray(Dictionary(spec).get("params", {}).get("suppress_exposure_states", PackedStringArray())).has("submerged"):
 				suppressed = true
-	return suppressed
+	if not suppressed:
+		return false
+	var movement_spec: Variant = entity.call("get_entity_state_ref").call("get_value", &"movement_spec", {})
+	if not (movement_spec is Dictionary):
+		return false
+	var mv_params: Dictionary = Dictionary(movement_spec).get("params", {})
+	return absf(float(mv_params.get("move_speed_slots_per_sec", -1.0)) - 0.3) < 0.001 \
+		and not mv_params.has("move_speed_slots_per_sec_max")
 
 
 func _assert_dolphin_pool_entry_params(runtime_spec) -> bool:
@@ -1530,11 +1540,11 @@ func _assert_dolphin_pool_entry_params(runtime_spec) -> bool:
 	if not (movement_spec is Dictionary):
 		return false
 	var params: Dictionary = Dictionary(movement_spec).get("params", {})
-	# Z-10 (de-pvz Zombie.cpp:1762-1813): the dolphin walks the land stretch
-	# (0.66-0.68), crosses into the pool near mX 700-720, rides at 0.3, and
-	# only then hunts a plant to leap over.
+	# Z-10 (de-pvz@325b222 #19): dolphin crosses into the pool near mX 700-720
+	# and keeps fast ride speed (0.89-0.91) until leaping its first plant;
+	# fixed 0.3f belongs to Snorkel submerged swimming, not Dolphin riding.
 	return absf(float(params.get("vault_trigger_after_x", -1.0)) - 700.0) < 0.001 \
-		and absf(float(params.get("pre_leap_ride_speed_slots_per_sec", -1.0)) - 0.3) < 0.001 \
+		and not params.has("pre_leap_ride_speed_slots_per_sec") \
 		and PackedStringArray(params.get("vault_trigger_tags", PackedStringArray())).has("plant")
 
 
@@ -1580,9 +1590,9 @@ func _validate_aquatic_cycle() -> bool:
 	if kelp_left == null or kelp_right == null or snorkel == null or dolphin == null:
 		push_error("aquatic probe: spawn failed")
 		return false
-	# Snorkel: submerged approach, then surfacing once the kelp is in range.
+	# Snorkel: submerged approach at 0.3 slots/s, then surfacing once the kelp is in range.
 	var surfaced := false
-	for i in range(40):
+	for i in range(70):
 		_battle.call("step_simulation_ticks", 10)
 		if StringName(snorkel.call("get_exposure_state")) == &"ground":
 			surfaced = true
@@ -1624,8 +1634,14 @@ func _validate_aquatic_cycle() -> bool:
 		_battle.call("step_simulation_ticks", 10)
 	var dolphin_movement: Variant = dolphin.call("get_entity_state_ref").call("get_value", &"movement_spec", {})
 	var dolphin_params: Dictionary = Dictionary(dolphin_movement).get("params", {}) if dolphin_movement is Dictionary else {}
-	if absf(float(dolphin_params.get("move_speed_slots_per_sec_min", -1.0)) - 0.89) > 0.001:
-		push_error("aquatic probe: dolphin did not resume the fast post-landing walk")
+	if absf(float(dolphin_params.get("move_speed_slots_per_sec_min", -1.0)) - 0.23) > 0.001 \
+			or absf(float(dolphin_params.get("move_speed_slots_per_sec_max", -1.0)) - 0.37) > 0.001:
+		push_error("aquatic probe: dolphin did not switch to default pool walk (0.23-0.37) after landing")
+		return false
+	var snorkel_movement: Variant = snorkel.call("get_entity_state_ref").call("get_value", &"movement_spec", {})
+	var snorkel_params: Dictionary = Dictionary(snorkel_movement).get("params", {}) if snorkel_movement is Dictionary else {}
+	if absf(float(snorkel_params.get("move_speed_slots_per_sec", -1.0)) - 0.3) > 0.001:
+		push_error("aquatic probe: snorkel did not dive back at fixed 0.3 slots/s")
 		return false
 	# Balloon: popped over water dies outright (Zombie.cpp:1591-1593).
 	var balloon := _spawn_archetype(&"archetype_original_balloon", Vector2(520.0, 220.0), {"spawn_reason": &"original_zombie_probe"}, true)

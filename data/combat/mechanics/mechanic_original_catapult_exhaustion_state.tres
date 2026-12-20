@@ -20,14 +20,14 @@ params = {
 "params": {
 "direction": Vector2(-1, 0),
 "move_speed_slots_per_sec_min": 0.23,
-"move_speed_slots_per_sec_max": 0.32
+"move_speed_slots_per_sec_max": 0.37
 }
 },
 "type": &"set_movement"
 }, {
 "params": {
 "move_speed_slots_per_sec_min": 0.23,
-"move_speed_slots_per_sec_max": 0.32
+"move_speed_slots_per_sec_max": 0.37
 },
 "type": &"set_runtime_params"
 }],

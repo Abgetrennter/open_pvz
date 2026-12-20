@@ -28,8 +28,7 @@ params = {
 "params": {
 "direction": Vector2(-1, 0),
 "exposure_state": &"submerged",
-"move_speed_slots_per_sec_max": 0.68,
-"move_speed_slots_per_sec_min": 0.66
+"move_speed_slots_per_sec": 0.3
 }
 },
 "type": &"set_movement"

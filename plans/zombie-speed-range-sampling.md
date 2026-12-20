@@ -4,19 +4,19 @@
 - 关联文件：`plans/original-zombie-protocol-gaps.md`（Z-01/Z-12/Z-18/Z-21）
 - 创建日期：2026-09-29
 
-## 原版依据（de-pvz `Zombie.cpp:1096-1155` PickRandomSpeed）
+## 原版依据（de-pvz@325b222 `Zombie.cpp:1096-1155` PickRandomSpeed，含 1.0.0.1051 PR #4 二进制校勘 #1/#19）
 
 每次速度重采样（出生、状态切换）按类型/阶段从区间取值：
 
 | 分支 | 区间/固定值 | 覆盖类型 |
 |------|-------------|----------|
-| 默认 | RandRange(0.23, 0.32) | 普通/路障/铁桶/纱门门/报纸(阅读)/鸭子圈/气球/小鬼(冒险)/巨人/红眼/投石车等全部未特判步行僵尸 |
-| 快跑 | RandRange(0.66, 0.68) | 橄榄球/潜水/小丑/撑杆(起跳前)/矿工(挖掘中) |
-| 搬梯 | RandRange(0.79, 0.81) | 梯子僵尸（PHASE_LADDER_CARRYING） |
-| 狂暴/海豚落地 | RandRange(0.89, 0.91) | 报纸狂暴/海豚骑手落地步行 |
+| 默认 | RandRange(0.23, 0.37) | 普通/路障/铁桶/纱门/报纸(阅读)/鸭子圈/气球/小鬼(冒险)/巨人/红眼/投石车/海豚跳完入水步行(`PHASE_DOLPHIN_WALKING_IN_POOL`)等全部未特判步行僵尸 |
+| 快跑 | RandRange(0.66, 0.68) | 橄榄球/潜水(岸上 `PHASE_SNORKEL_WALKING`)/小丑/撑杆(起跳前)/矿工(挖掘中) |
+| 搬梯 | RandRange(0.79, 0.81) | 梯子僵尸（`PHASE_LADDER_CARRYING`） |
+| 狂暴/海豚骑行 | RandRange(0.89, 0.91) | 报纸狂暴/海豚骑手岸上与入水骑行（`PHASE_DOLPHIN_WALKING` / `PHASE_DOLPHIN_RIDING`） |
 | 固定 0.45 | 旗子/舞王/伴舞/跳跳 | — |
 | 固定 0.4 / 0.8 | Yeti 常速/逃跑 | — |
-| 固定 0.12 / 0.3 | 矿工出土右行/海豚池中步行 | — |
+| 固定 0.12 / 0.3 | 矿工出土右行 / 潜水池中潜泳（`PHASE_SNORKEL_WALKING_IN_POOL`） | — |
 
 数值口径沿用既有结论：mVelX 数值 ≈ slots/s（1 slot = 96px，原版 ~100 tick/s）。
 
@@ -38,6 +38,6 @@
 
 ## 验证
 
-- 探针 `zombie_original_speed_range`：12 个同类 walker 采样全部落在 [0.23, 0.32] 且至少 2 个不同值（直接读生产路径缓存于实体的 roll）。
+- 探针 `zombie_original_speed_range`：12 个同类 walker 采样全部落在 [0.23, 0.37] 且至少 2 个不同值（直接读生产路径缓存于实体的 roll）。
 - 场景 `zombie_original_speed_range_validation`；formal map 组 `original_zombies_batch_j`。
-- 报纸狂暴/海豚落地探针断言改为区间断言（0.89–0.91）。
+- 2026-12-21 按 `de-pvz@325b222` PR #4（#1/#19）校准：默认步行上限 0.32→0.37；海豚改回骑行冲刺 0.89–0.91、跳后入水步行 0.23–0.37；潜水改为水下潜泳固定 0.3、上岸步行 0.66–0.68。
