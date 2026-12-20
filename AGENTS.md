@@ -1,39 +1,54 @@
-# Repository Guidelines
+# Repository Guidelines — OpenPVZ
+
+## Project Positioning & License
+
+OpenPVZ is a Godot 4.x / GDScript open, composable PVZ-like rule engine licensed under **`GPL-3.0-or-later`** (see [LICENSE](LICENSE)).
+
+- **Core Focus**: Maintain a **recognizable classic PvZ combat/audio baseline** (faithful enough not to break immersion) while prioritizing **plug-and-play extension packs (`extensions/<pack>/`) for emergent rule combinations, error-tech spectacles, and deterministic video studio capture**.
+- **Explicit Non-Goals (Current Phase)**: 1:1 frame-exact reproduction of every original minigame/almanac/shop/50-level adventure campaign, public end-user packaging/tutorials, or committing any private/copyrighted assets into this repository.
+
+## Document Map & Truth Precedence
+
+| Information Type | Single Source of Truth | Maintenance Rule |
+|---|---|---|
+| Repo coding, architecture & review rules | [AGENTS.md](AGENTS.md) | Long-lived contracts only; no dynamic counts or commit hashes |
+| Public overview, autoloads & license | [README.md](README.md) | Sync on major architecture/autoload changes; defer dynamic counts to manifests |
+| Current status & active architecture | [wiki/01-overview/23-当前阶段与实现路线.md](wiki/01-overview/23-当前阶段与实现路线.md) · [wiki/index.md](wiki/index.md) | Do not hand-copy volatile scenario/file counts or commit hashes |
+| Architectural decisions | [wiki/decisions/README.md](wiki/decisions/README.md) | Append-only ADRs; supersede rather than rewrite history |
+| Frozen Mechanic families | `scripts/core/defs/combat_mechanic.gd` (`ALLOWED_FAMILIES`) | Code is authority; changes require an ADR |
+| Autoloads & validation scenarios | `project.godot` · `tools/validation_scenarios.json` | Machine-readable manifests; docs reference rather than duplicate |
+| Active drafts & cold historical archives | `plans/` · `plans/archive/` | `plans/archive/` is cold read-only history; exclude from hot search |
+
+**Truth Precedence**: Code & `.tres` / `project.godot` manifests > actual Godot validation reports > `wiki/` > `plans/` > `plans/archive/`.
 
 ## Project Structure & Module Organization
 
-OpenPVZ is a Godot 4.x/GDScript engine for composable PVZ-like rules. `scripts/` contains runtime systems; `autoload/` provides registries and services; `data/combat/` stores Resource-based content; `scenes/` contains gameplay, showcases, and validation scenes. `extensions/` holds public examples, `tools/` validation scripts, `wiki/` current documentation, and `plans/` active work and archives. Read the relevant directory-level `AGENTS.md` before editing its module.
+`scripts/` contains runtime systems; `autoload/` provides registries and services; `data/combat/` stores `.tres` Resource-based content; `scenes/` contains gameplay, showcases, and validation scenes; `extensions/` holds public packs; `tools/` holds validation and guardrail scripts; `wiki/` holds current documentation. Read the nearest directory-level `AGENTS.md` before editing a module.
 
 ## Build, Test, and Development Commands
 
-Open `project.godot` in Godot; F6 runs a selected scene. From the working checkout, using PowerShell 7:
+Open `project.godot` in Godot; F6 runs a selected scene. From the working checkout (in `pvz-ws`, an allocated warm worktree slot `worktrees/openpvz/wt-N`), using PowerShell 7:
 
 ```powershell
 godot --editor --path .
-pwsh tools/run_validation.ps1 -Scenario "res://scenes/validation/<scenario>.tres"
-pwsh tools/run_all_validations.ps1 -MaxParallel 8
-pwsh tools/check_docs_health.ps1
-pwsh tools/check_public_extension_release_guardrails.ps1
+pwsh -NoProfile -File tools/run_validation.ps1 -Scenario "res://scenes/validation/<scenario>.tres"
+pwsh -NoProfile -File tools/run_all_validations.ps1 -MaxParallel 8
+pwsh -NoProfile -File tools/check_docs_health.ps1
+pwsh -NoProfile -File tools/check_public_extension_release_guardrails.ps1
 ```
 
-Use your configured Godot executable; validation scripts accept `-GodotExe`. Batch concurrency defaults to 8; `-MaxParallel 0` selects `min(CPU cores, 8)`. Public batches exclude `local_private`; explicitly request that layer only with the private pack mounted.
+Public validation batches exclude `local_private` and MUST pass with no private asset pack mounted (`mount=none`).
 
-## Coding Style & Architecture
+## Coding Style, Architecture & Code Taste
 
-Use UTF-8, existing tab indentation in GDScript, PascalCase classes, snake_case functions/files, and StringName identifiers. Author game content as `.tres` Resources with exported properties.
+- **Style**: UTF-8, tab indentation in GDScript, `PascalCase` classes, `snake_case` functions/files, `StringName` identifiers, `.tres` Resources with exported properties.
+- **Unique Authoring Pipeline**: Preserve `CombatArchetype + CombatMechanic[] -> MechanicCompiler -> RuntimeSpec -> EntityFactory`. Avoid entity-specific `if` branches in `BattleManager`, `EntityFactory`, or `EffectRegistry`. Extensions use `RegistryBase + RegistryConfig + ContributorDef` and NEVER override `core.*`.
+- **Determinism & Isolation**: Use `DebugService`, deterministic 100Hz simulation time (`GameState`), and seeded randomness; presentation/audio/UI must NEVER mutate combat outcomes. Never hardcode `preload("res://local_extensions/...")` or absolute host paths.
+- **Two Hats (`Tidy First`) & Anti-Bloat**: Default to minimal feature/fix edits; reject speculative abstractions, 1:1 shallow pass-through wrappers, over-defensive catch-all branches, and milestone grab-bag filenames (`*Batch*`, `*P1*`, `*Misc*`). When concrete duplication or module bloat hits, land a behavior-preserving `tidy:`/`refactor:` commit passing Quick validation before adding new behavior.
+- **Clean-Room License Hygiene**: Never copy code from decompiled repositories or non-commercial projects into this repository. Follow [wiki/05-governance/contributor-guide.md](wiki/05-governance/contributor-guide.md) for detailed constraints.
 
-Preserve `CombatArchetype + CombatMechanic[] -> RuntimeSpec -> EntityFactory`. Avoid entity-specific code and BattleManager special cases. Extensions use `RegistryBase + RegistryConfig + ContributorDef`; never override `core.*`. Frozen protocol changes require design approval. Use DebugService, deterministic simulation time, and seeded randomness; presentation must not change combat outcomes. Follow the [detailed development constraints](wiki/05-governance/contributor-guide.md) for runtime, content, and extension changes.
+## Testing, Commits & Workspace Boundaries
 
-## Testing Guidelines
-
-Scenario validation is the automated test mechanism; no unit-test framework or coverage percentage is prescribed. Add scenarios for new entity behavior and smoke/guardrail cases for extensions. Register scenarios in `tools/validation_scenarios.json`; `.tres` defines BattleScenario, while `.tscn` is optional. Run targeted checks, then full regression before merging game changes. Inspect `artifacts/validation/` reports and distinguish automated results from visual checks. Documentation-only changes require documentation/link checks.
-
-## Commit & Pull Request Guidelines
-
-Use existing scoped prefixes, such as `governance:`, `docs(scope):`, and `feat(scope):`. Describe intent, affected modules, validation results, and limitations; include screenshots for visual changes. Keep commits within one repository.
-
-## Workspace & Reading
-
-In `pvz-ws`, the main checkout is read-only; edit in allocated worktrees and follow workspace task/closure contracts. Resolve references and private assets through workspace configuration, not checkout-relative sibling assumptions.
-
-Start with the [Wiki index](wiki/index.md) for onboarding, current status, and architecture; load task-specific protocol pages as needed. Historical changes remain in Git history.
+- Anchor validation scenarios on stable combat semantics, protocol invariants, and regressions—not brittle UI strings or private call ordering. Register scenarios in `tools/validation_scenarios.json` and distinguish automated headless results from visual checks.
+- Use scoped commit prefixes (`feat(scope):`, `fix(scope):`, `tidy(scope):`, `docs(scope):`, `governance:`). Keep commits within one repository.
+- In `pvz-ws`, the main `open_pvz/` checkout is read-only; edit in fixed warm worktree slots (`worktrees/openpvz/wt-1..wt-3`). Workspace-level agent skills live exclusively in the private governance root `pvz-ws/.agents/skills/`.

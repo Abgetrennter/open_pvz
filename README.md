@@ -65,13 +65,15 @@ _physics_process -> ControllerComponent -> ControllerRegistry -> Controller Stra
 | `EffectRegistry` | 效果定义与策略注册 |
 | `ControllerRegistry` | Controller 策略注册 |
 | `ProjectileMovementRegistry` | 抛射体 movement 定义注册与组件创建 |
+| `MovementRegistry` | 实体 Movement 策略注册（`core.walk` / `core.leap_once` / `core.tunnel` / `core.hop_cycle` / `core.drive` 等） |
 | `GameState` | 游戏状态管理（当前战斗、100Hz 仿真时间、实体 ID 分配、battle_seed） |
 | `VisualCueRegistry` | 视觉提示注册 |
 | `VisualFxRegistry` | 视觉特效注册 |
 | `AudioCueRegistry` | 音频提示注册 |
 | `VisualProfileRegistry` | 视觉外观档案注册 |
+| `AssetRegistry` | 运行时资源索引与公私素材优雅降级查找 |
 
-所有 registry 统一继承 `RegistryBase`（位于 `scripts/core/registry/`），共享注册、去重、信任检查、来源追踪和协议错误记录逻辑。
+> 完整 Autoload 清单以 [project.godot](project.godot) 为唯一真相源；所有 registry 统一继承 `RegistryBase`（位于 `scripts/core/registry/`），共享注册、去重、信任检查、来源追踪和协议错误记录逻辑。
 
 ## 当前阶段
 
@@ -325,6 +327,6 @@ pwsh tools/run_validation.ps1 -Scenario "res://scenes/validation/<scenario>.tres
 
 ## 许可证
 
-当前仓库许可证尚未最终确定。
+本仓库采用 **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** 开源发布，完整协议文本见 [LICENSE](LICENSE)。
 
-第三方参考项目遵循各自的上游许可证，不等同于本仓库后续采用的许可证。
+第三方参考项目遵循各自的上游许可证，本仓库不直接复制反编译或非商用项目源码，也不包含任何受版权保护的原版商业游戏素材。
