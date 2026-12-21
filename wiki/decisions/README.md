@@ -15,6 +15,7 @@
 - [ADR-006 战斗模式组织层 v1 正式化](ADR-006-战斗模式组织层-v1-正式化.md)
 - [ADR-007 统一 Registry / Slot 生产线](ADR-007-统一Registry-Slot生产线.md)
 - [ADR-008 Movement 一级家族新增](ADR-008-Movement-一级家族新增.md)
+- [ADR-009 v2 纯 C# 确定性内核（4 原语）与原生程序化错误技换血](ADR-009-v2-csharp-core-and-procedural-glitch.md)
 
 相关模板：
 

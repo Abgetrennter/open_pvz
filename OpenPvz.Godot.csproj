@@ -1,0 +1,19 @@
+<Project Sdk="Godot.NET.Sdk/4.6.1">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>OpenPvz.Godot</RootNamespace>
+    <AssemblyName>OpenPvz.Godot</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\OpenPvz.Godot\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="src\ProceduralGlitch.Core\ProceduralGlitch.Core.csproj" />
+    <ProjectReference Include="src\OpenPvz.Core\OpenPvz.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -342,7 +342,9 @@ func _clear() -> void:
 
 func _now() -> float:
 	if _game_state == null or not is_instance_valid(_game_state):
-		_game_state = _find_singleton("GameState")
+		_game_state = _find_singleton("SimClockBridge")
+		if _game_state == null:
+			_game_state = _find_singleton("GameState")
 	if _game_state == null:
 		return 0.0
 	return float(_game_state.get("current_time"))

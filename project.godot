@@ -1,18 +1,13 @@
 ; Engine configuration file.
-; It's best edited using the editor UI and not directly,
-; since the parameters that go here are not all obvious.
-;
-; Format:
-;   [section] ; section goes between []
-;   param=value ; assign values to parameters
+; OpenPVZ v2 — C# Deterministic Core + Godot 4.6 (.NET) Studio Shell
 
 config_version=5
 
 [application]
 
 config/name="Open PVZ"
-run/main_scene="res://scenes/main/main.tscn"
-config/features=PackedStringArray("4.6", "Mobile")
+run/main_scene="res://scenes/studio/studio_main.tscn"
+config/features=PackedStringArray("4.6", "C#", "Mobile")
 config/icon="res://icon.svg"
 
 [openpvz]
@@ -21,24 +16,7 @@ debug/enable_classic_original_assets=false
 
 [autoload]
 
-EventBus="*res://autoload/EventBus.gd"
-DebugService="*res://autoload/DebugService.gd"
-SceneRegistry="*res://autoload/SceneRegistry.gd"
-MechanicFamilyRegistry="*res://autoload/MechanicFamilyRegistry.gd"
-MechanicTypeRegistry="*res://autoload/MechanicTypeRegistry.gd"
-MechanicCompilerRegistry="*res://autoload/MechanicCompilerRegistry.gd"
-DetectionRegistry="*res://autoload/DetectionRegistry.gd"
-TriggerRegistry="*res://autoload/TriggerRegistry.gd"
-EffectRegistry="*res://autoload/EffectRegistry.gd"
-ControllerRegistry="*res://autoload/ControllerRegistry.gd"
-ProjectileMovementRegistry="*res://autoload/ProjectileMovementRegistry.gd"
-MovementRegistry="*res://autoload/MovementRegistry.gd"
-GameState="*res://autoload/GameState.gd"
-VisualCueRegistry="*res://autoload/VisualCueRegistry.gd"
-VisualFxRegistry="*res://autoload/VisualFxRegistry.gd"
-AudioCueRegistry="*res://autoload/AudioCueRegistry.gd"
-VisualProfileRegistry="*res://autoload/VisualProfileRegistry.gd"
-AssetRegistry="*res://autoload/AssetRegistry.gd"
+SimClockBridge="*res://scripts/visual/sim_clock_bridge.gd"
 
 [display]
 
@@ -48,6 +26,10 @@ window/size/window_width_override=1440
 window/size/window_height_override=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
+
+[dotnet]
+
+project/assembly_name="OpenPvz.Godot"
 
 [debug]
 

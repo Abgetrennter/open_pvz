@@ -1,14 +1,21 @@
-# Godot 4+ specific ignores
+# Godot 4+ (.NET) specific ignores
 .godot/
 /android/
 /artifacts/validation/
+/artifacts/capture/
 *.exe
 *.uid
 .claude/
 local_refs/
 local_extensions/
-artifacts/legacy_probe/20260512_210245_legacy_entity_model_protocol_probe/godot.log
 .qoder/
+
+# .NET / C# build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
 
 # Local tool sessions and transient runtime logs
 .zcode/

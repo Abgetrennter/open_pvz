@@ -1,0 +1,9 @@
+{
+  "pack_id": "v2_overlay_pack",
+  "pack_type": "rule_pack",
+  "publish_policy": "public",
+  "trust_level": "rule_extended",
+  "contains_original_assets": false,
+  "generated_from_private_source": false,
+  "description": "Public reference manifest for non-destructive v2 World-level overlay buffs (PeaSplit + HeavyShot + HasteAura)."
+}

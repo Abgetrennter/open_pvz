@@ -1,7 +1,0 @@
-{
-  "pack_id": "minimal_chaos_pack",
-  "enabled_by_default": true,
-  "register": [
-    "resources"
-  ]
-}
