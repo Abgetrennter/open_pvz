@@ -392,4 +392,30 @@ public sealed class OpenPvzCoreTests
         wProt.DealDamage(EntityId.None, bomber, 99999f, bypassArmor: true);
         Assert.Equal(270f - 77f, victim.CurrentHp, precision: 2);
     }
+
+    [Fact]
+    public void EffectTreeNarrator_ProducesPlainChineseSummaryAndCardsWithoutRawPlaceholders()
+    {
+        var (world, _) = CreateLoadedWorld(seed: 806u);
+        var weaver = world.PlaceActorOnGrid("chaos:void_weaver", 3, 1)!;
+        var torch = world.PlaceActorOnGrid("pvz1:torchwood", 1, 3)!;
+
+        string weaverSummary = EffectTreeNarrator.SummarizeEntity(world, weaver);
+        Assert.Contains("黑洞引力场", weaverSummary);
+        Assert.DoesNotContain("展开展开", weaverSummary);
+        Assert.Contains("扇形齐射", weaverSummary);
+        Assert.DoesNotContain("@stat.damage", weaverSummary);
+        Assert.DoesNotContain("on_timer", weaverSummary);
+
+        string torchSummary = EffectTreeNarrator.SummarizeEntity(world, torch);
+        Assert.Contains("顺序 #10", torchSummary);
+        Assert.Contains("顺序 #20", torchSummary);
+        Assert.Contains("火焰豌豆", torchSummary);
+
+        var dmgNarrative = EffectTreeNarrator.DescribeNodeCard(new DamageNode { AmountExpr = "@stat.damage" }, weaver);
+        Assert.Contains("18 点", dmgNarrative.Title);
+        Assert.DoesNotContain("@stat.damage", dmgNarrative.Title);
+        Assert.Equal("命中敌人时", EffectTreeNarrator.DescribeSlotRole("on_hit", null));
+        Assert.Equal("飞行 0.42 秒后", EffectTreeNarrator.DescribeSlotRole("on_timer(0.42s)", null));
+    }
 }

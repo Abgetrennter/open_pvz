@@ -283,7 +283,7 @@ public sealed class EffectExecutor
                 bool applied = World.ApplyNamedStatus(target, statusNode.Status, ticks, statusNode.Magnitude);
                 if (applied)
                 {
-                    world.EmitPresentation(new PresentationEvent(PresentationEventKind.FloatingText, target.Id, target.Pos, statusNode.Status));
+                    world.EmitPresentation(new PresentationEvent(PresentationEventKind.FloatingText, target.Id, target.Pos, EffectTreeNarrator.TranslateStatus(statusNode.Status) + "!"));
                     if (Vec3.Distance2DSq(ctx.Origin, target.Pos) > 0.6f)
                     {
                         world.EmitPresentation(new PresentationEvent(PresentationEventKind.CausalArc, ctx.OwnerId, ctx.Origin, statusNode.Status, 0f, target.Pos));
