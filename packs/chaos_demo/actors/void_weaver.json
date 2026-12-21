@@ -1,0 +1,58 @@
+{
+  "id": "chaos:void_weaver",
+  "display_name": "虚空织链花",
+  "kind": "plant",
+  "team": "plant",
+  "tags": ["plant", "electric"],
+  "visual_id": "visual:chaos.void_weaver",
+  "sun_cost": 200,
+  "cooldown": 10.0,
+  "stats": { "max_hp": 360, "attack_interval": 2.4, "damage": 18 },
+  "triggers": [
+    {
+      "id": "weave_chain",
+      "on": "periodically",
+      "when": { "has_target_ahead_range": 9.5 },
+      "root": {
+        "type": "scatter",
+        "count": 3,
+        "spread_deg": 32,
+        "child": {
+          "type": "spawn_projectile",
+          "visual_id": "visual:glitch.orb",
+          "tags": ["electric"],
+          "damage": "@stat.damage",
+          "scale": 1.05,
+          "pierce": 2,
+          "dynamics": [
+            { "type": "linear", "speed": 4.4 },
+            { "type": "sine_wave", "amp": 1.2, "freq": 7.5 },
+            { "type": "homing", "turn_rate": 4.5, "range": 3.8 }
+          ],
+          "slots": {
+            "on_timer": {
+              "delay": 0.42,
+              "effect": {
+                "type": "spawn_zone",
+                "zone_id": "zone.blackhole",
+                "visual_id": "visual:zone.blackhole",
+                "radius": 1.35,
+                "duration": 1.8,
+                "pull_force": 2.5,
+                "pull_projectiles": true
+              }
+            },
+            "on_hit": {
+              "type": "sequence",
+              "chain_mode": false,
+              "steps": [
+                { "type": "damage", "amount": "@stat.damage" },
+                { "type": "strip_layer", "eject_as_projectile": true, "eject_damage": 40 }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

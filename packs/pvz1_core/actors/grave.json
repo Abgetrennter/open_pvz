@@ -1,0 +1,10 @@
+{
+  "id": "pvz1:grave",
+  "display_name": "墓碑",
+  "kind": "grid_item",
+  "team": "neutral",
+  "slot_layer": "main",
+  "tags": ["grid_item"],
+  "visual_id": "visual:pvz1.grave",
+  "stats": { "max_hp": 400 }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "pvz1:sunflower",
+  "display_name": "向日葵",
+  "kind": "plant",
+  "team": "plant",
+  "tags": ["plant"],
+  "visual_id": "visual:pvz1.sunflower",
+  "sun_cost": 50,
+  "cooldown": 7.5,
+  "stats": { "max_hp": 300, "attack_interval": 6.5, "sun_production": 25 },
+  "triggers": [
+    {
+      "id": "produce_sun",
+      "on": "periodically",
+      "root": {
+        "type": "spawn_entity",
+        "from_pool": "sun",
+        "sun_value": 25
+      }
+    }
+  ]
+}

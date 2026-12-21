@@ -1,0 +1,49 @@
+{
+  "id": "pvz1:grass_5x9",
+  "display_name": "经典 5x9 演播草坪舞台",
+  "rows": 5,
+  "cols": 9,
+  "show_reference_grid": true,
+  "background_visual_id": "visual:pvz1.stage_day",
+  "spawn_lane_mechanisms": "pvz1:lawn_mower",
+  "initial_placements": [
+    { "def_id": "pvz1:snow_pea",      "row": 0, "col": 1 },
+    { "def_id": "pvz1:sunflower",     "row": 1, "col": 0 },
+    { "def_id": "pvz1:peashooter",    "row": 1, "col": 1 },
+    { "def_id": "pvz1:torchwood",     "row": 1, "col": 3 },
+    { "def_id": "pvz1:wallnut",       "row": 1, "col": 5 },
+    { "def_id": "pvz1:peashooter",    "row": 2, "col": 1 },
+    { "def_id": "pvz1:torchwood",     "row": 2, "col": 4 },
+    { "def_id": "chaos:void_weaver",  "row": 3, "col": 1 },
+    { "def_id": "pvz1:peashooter",    "row": 4, "col": 1 }
+  ],
+  "initial_zones": [
+    {
+      "type": "spawn_zone",
+      "zone_id": "zone.ice",
+      "visual_id": "visual:zone.ice",
+      "radius": 1.35,
+      "duration": 60.0,
+      "move_speed_mul": 0.5,
+      "exclude_tags": ["vehicle"]
+    },
+    {
+      "type": "spawn_zone",
+      "zone_id": "zone.haste",
+      "visual_id": "visual:zone.haste",
+      "radius": 1.15,
+      "duration": 60.0,
+      "move_speed_mul": 1.65
+    }
+  ],
+  "initial_zone_positions": [
+    [5.5, 0.5],
+    [5.5, 4.5]
+  ],
+  "wave": {
+    "interval_ticks": 95,
+    "max_spawns": 22,
+    "spawn_x": 8.65,
+    "pool": ["pvz1:basic_zombie", "pvz1:conehead_zombie", "pvz1:dolphin_rider"]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "chaos:noita_pea_split",
+  "display_name": "豌豆命中正弦追踪分裂叠加包",
+  "enabled_by_default": true,
+  "triggers": [
+    {
+      "id": "pea_hit_split",
+      "on": "on_global_event",
+      "event": "projectile_hit",
+      "when": { "has_tag": "pea", "not_tag": "split_child", "chance": 1.0 },
+      "root": {
+        "type": "scatter",
+        "count": 2,
+        "spread_deg": 52,
+        "child": {
+          "type": "spawn_projectile",
+          "visual_id": "visual:pvz1.pea",
+          "tags": ["pea", "split_child"],
+          "damage": "12",
+          "scale": 0.82,
+          "lifetime": 2.2,
+          "dynamics": [
+            { "type": "linear", "speed": 4.8 },
+            { "type": "sine_wave", "amp": 1.1, "freq": 9.0 },
+            { "type": "homing", "turn_rate": 5.0, "range": 3.5 },
+            { "type": "bounce", "max_bounces": 1, "bounce_bounds": true, "bounce_targets": false }
+          ],
+          "slots": {
+            "on_hit": { "type": "damage", "amount": "@projectile.damage" }
+          }
+        }
+      }
+    }
+  ]
+}

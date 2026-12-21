@@ -1,0 +1,12 @@
+{
+  "id": "pvz1:basic_zombie",
+  "display_name": "普通僵尸",
+  "kind": "zombie",
+  "team": "zombie",
+  "tags": ["zombie"],
+  "visual_id": "visual:pvz1.basic_zombie",
+  "stats": { "max_hp": 270 },
+  "behaviors": [
+    { "type": "walk_and_bite", "speed_min": 0.23, "speed_max": 0.37, "bite_dps": 100 }
+  ]
+}

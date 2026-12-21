@@ -16,6 +16,7 @@
 - [ADR-007 统一 Registry / Slot 生产线](ADR-007-统一Registry-Slot生产线.md)
 - [ADR-008 Movement 一级家族新增](ADR-008-Movement-一级家族新增.md)
 - [ADR-009 v2 纯 C# 确定性内核（4 原语）与原生程序化错误技换血](ADR-009-v2-csharp-core-and-procedural-glitch.md)
+- [ADR-010 v2.1 2.5D 连续舞台、统一递归 EffectNode 树、纯资产扩展包与独立链式节点树检视器](ADR-010-v21-composable-stage-and-pure-asset-packs.md)
 
 相关模板：
 

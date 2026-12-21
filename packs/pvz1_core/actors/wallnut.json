@@ -1,0 +1,11 @@
+{
+  "id": "pvz1:wallnut",
+  "display_name": "坚果墙",
+  "kind": "plant",
+  "team": "plant",
+  "tags": ["plant"],
+  "visual_id": "visual:pvz1.wallnut",
+  "sun_cost": 50,
+  "cooldown": 30.0,
+  "stats": { "max_hp": 4000 }
+}

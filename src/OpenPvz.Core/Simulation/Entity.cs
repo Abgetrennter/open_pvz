@@ -1,108 +1,171 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using System.Text.Json.Serialization;
+
 namespace OpenPvz.Core;
 
-public sealed class UnitDef
+public sealed class ArmorLayerSpec
 {
-    public string DefId { get; }
-    public EntityKind Kind { get; }
-    public Team DefaultTeam { get; }
-    public GridSlotLayer SlotLayer { get; }
-    public EntityTags BaseTags { get; }
-    public float BaseMaxHp { get; }
-    public float BaseMoveSpeedMin { get; }
-    public float BaseMoveSpeedMax { get; }
-    public float BaseAttackInterval { get; }
-    public float BaseDamage { get; }
-    public float BaseProjectileSpeed { get; }
-    public ProjectileKind DefaultProjectileKind { get; }
-    public float BaseSunProduction { get; }
-    public float BaseBiteDps { get; }
-    public float BaseDetectionRange { get; }
-    public float WidthSlots { get; }
-    public float HeightMin { get; }
-    public float HeightMax { get; }
-    public int SunCost { get; }
-    public float CooldownSeconds { get; }
-    public string VisualProfileKey { get; }
-    public uint GlitchSeed { get; }
-    public Func<Entity, List<HealthLayer>>? CreateArmorLayers { get; init; }
-    public Action<World, Entity>? OnSpawnSetup { get; init; }
-    /// <summary>
-    /// Optional unit-specific tick handler (e.g. Dolphin leap, LawnMower sweep).
-    /// Returns true if it handled this tick's default movement/behavior.
-    /// </summary>
-    public Func<World, Entity, bool>? CustomTick { get; init; }
+    [JsonPropertyName("id")] public string Id { get; set; } = "armor";
+    [JsonPropertyName("hp")] public float Hp { get; set; } = 370f;
+    [JsonPropertyName("tags")] public List<string> Tags { get; set; } = new();
+    [JsonPropertyName("absorbs_non_piercing")] public bool AbsorbsNonPiercing { get; set; } = true;
 
-    public UnitDef(
-        string defId,
-        EntityKind kind,
-        Team defaultTeam,
-        float baseMaxHp,
-        GridSlotLayer slotLayer = GridSlotLayer.Main,
-        EntityTags baseTags = EntityTags.None,
-        float moveSpeedMin = 0f,
-        float moveSpeedMax = 0f,
-        float attackInterval = 1.4f,
-        float damage = 20f,
-        float projectileSpeed = 4.2f,
-        ProjectileKind defaultProjectileKind = ProjectileKind.Pea,
-        float sunProduction = 0f,
-        float biteDps = 100f,
-        float detectionRange = 9.5f,
-        float widthSlots = 0.65f,
-        float heightMin = 0f,
-        float heightMax = 1.0f,
-        int sunCost = 100,
-        float cooldownSeconds = 7.5f,
-        string? visualProfileKey = null,
-        uint glitchSeed = 0u)
+    public ArmorLayerSpec Clone() => new()
     {
-        DefId = defId;
-        Kind = kind;
-        DefaultTeam = defaultTeam;
-        SlotLayer = slotLayer;
-        BaseTags = baseTags;
-        BaseMaxHp = baseMaxHp;
-        BaseMoveSpeedMin = moveSpeedMin;
-        BaseMoveSpeedMax = moveSpeedMax > 0f ? moveSpeedMax : moveSpeedMin;
-        BaseAttackInterval = attackInterval;
-        BaseDamage = damage;
-        BaseProjectileSpeed = projectileSpeed;
-        DefaultProjectileKind = defaultProjectileKind;
-        BaseSunProduction = sunProduction;
-        BaseBiteDps = biteDps;
-        BaseDetectionRange = detectionRange;
-        WidthSlots = widthSlots;
-        HeightMin = heightMin;
-        HeightMax = heightMax;
-        SunCost = sunCost;
-        CooldownSeconds = cooldownSeconds;
-        VisualProfileKey = visualProfileKey ?? defId;
-        GlitchSeed = glitchSeed;
+        Id = Id,
+        Hp = Hp,
+        Tags = new List<string>(Tags),
+        AbsorbsNonPiercing = AbsorbsNonPiercing,
+    };
+}
+
+/// <summary>
+/// Pure-data actor definition loaded from Pack JSON (or generated dynamically by GlitchTreeGenerator).
+/// Completely replaces hardcoded ClassicUnitCatalog species classes.
+/// </summary>
+public sealed class ActorDef
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("display_name")] public string DisplayName { get; set; } = "";
+    [JsonPropertyName("kind")] public string KindName { get; set; } = "plant";
+    [JsonPropertyName("team")] public string TeamName { get; set; } = "plant";
+    [JsonPropertyName("slot_layer")] public string SlotLayerName { get; set; } = "main";
+    [JsonPropertyName("tags")] public List<string> Tags { get; set; } = new();
+    [JsonPropertyName("visual_id")] public string VisualId { get; set; } = "";
+    [JsonPropertyName("sfx_id")] public string? SfxId { get; set; }
+    [JsonPropertyName("radius")] public float RadiusSlots { get; set; } = 0.36f;
+    [JsonPropertyName("sun_cost")] public int SunCost { get; set; } = 100;
+    [JsonPropertyName("cooldown")] public float CooldownSeconds { get; set; } = 7.5f;
+    [JsonPropertyName("stats")] public Dictionary<string, float> Stats { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    [JsonPropertyName("armor_layers")] public List<ArmorLayerSpec> ArmorLayers { get; set; } = new();
+    [JsonPropertyName("behaviors")] public List<BehaviorSpec> Behaviors { get; set; } = new();
+    [JsonPropertyName("triggers")] public List<TriggerSpec> Triggers { get; set; } = new();
+    [JsonPropertyName("phases")] public List<PhaseRuleSpec> Phases { get; set; } = new();
+
+    [JsonIgnore] public uint GlitchSeed { get; set; }
+    [JsonIgnore] public string SourcePackId { get; set; } = "";
+
+    public EntityKind ParseKind() => KindName.ToLowerInvariant() switch
+    {
+        "plant" => EntityKind.Plant,
+        "zombie" => EntityKind.Zombie,
+        "projectile" => EntityKind.Projectile,
+        "grid_item" => EntityKind.GridItem,
+        "collectible" => EntityKind.Collectible,
+        "mechanism" => EntityKind.Mechanism,
+        "zone" => EntityKind.Zone,
+        "attachment" => EntityKind.Attachment,
+        _ => EntityKind.Plant,
+    };
+
+    public Team ParseTeam() => TeamName.ToLowerInvariant() switch
+    {
+        "plant" => Team.Plant,
+        "zombie" => Team.Zombie,
+        _ => Team.Neutral,
+    };
+
+    public GridSlotLayer ParseSlotLayer() => SlotLayerName.ToLowerInvariant() switch
+    {
+        "base" => GridSlotLayer.Base,
+        "shell" => GridSlotLayer.Shell,
+        "top" => GridSlotLayer.Top,
+        _ => GridSlotLayer.Main,
+    };
+
+    public void EnsureAllNodeIds()
+    {
+        int seq = 1;
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < Triggers.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(Triggers[i].Id)) Triggers[i].Id = $"t{i + 1}";
+            Triggers[i].Root?.EnsureNodeIds($"{Id}.{Triggers[i].Id}", ref seq, used);
+        }
+        for (int i = 0; i < Phases.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(Phases[i].Id)) Phases[i].Id = $"p{i + 1}";
+            for (int s = 0; s < Phases[i].Steps.Count; s++)
+            {
+                Phases[i].Steps[s].EnsureNodeIds($"{Id}.{Phases[i].Id}", ref seq, used);
+            }
+        }
+    }
+
+    public ActorDef Clone() => new()
+    {
+        Id = Id,
+        DisplayName = DisplayName,
+        KindName = KindName,
+        TeamName = TeamName,
+        SlotLayerName = SlotLayerName,
+        Tags = new List<string>(Tags),
+        VisualId = VisualId,
+        SfxId = SfxId,
+        RadiusSlots = RadiusSlots,
+        SunCost = SunCost,
+        CooldownSeconds = CooldownSeconds,
+        Stats = new Dictionary<string, float>(Stats, StringComparer.OrdinalIgnoreCase),
+        ArmorLayers = ArmorLayers.Select(a => a.Clone()).ToList(),
+        Behaviors = Behaviors.Select(b => b.Clone()).ToList(),
+        Triggers = Triggers.Select(t => t.Clone()).ToList(),
+        Phases = Phases.Select(p => p.Clone()).ToList(),
+        GlitchSeed = GlitchSeed,
+        SourcePackId = SourcePackId,
+    };
+}
+
+/// <summary>
+/// Pure-data world-level overlay pack item (cross-pack non-destructive Triggers &amp; Phases).
+/// </summary>
+public sealed class OverlayDef
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("display_name")] public string DisplayName { get; set; } = "";
+    [JsonPropertyName("enabled_by_default")] public bool EnabledByDefault { get; set; } = true;
+    [JsonPropertyName("triggers")] public List<TriggerSpec> Triggers { get; set; } = new();
+    [JsonPropertyName("phases")] public List<PhaseRuleSpec> Phases { get; set; } = new();
+    [JsonIgnore] public string SourcePackId { get; set; } = "";
+
+    public void EnsureAllNodeIds()
+    {
+        int seq = 1;
+        for (int i = 0; i < Triggers.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(Triggers[i].Id)) Triggers[i].Id = $"ot{i + 1}";
+            Triggers[i].Root?.EnsureNodeIds($"{Id}.{Triggers[i].Id}", ref seq);
+        }
+        for (int i = 0; i < Phases.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(Phases[i].Id)) Phases[i].Id = $"op{i + 1}";
+            for (int s = 0; s < Phases[i].Steps.Count; s++)
+            {
+                Phases[i].Steps[s].EnsureNodeIds($"{Id}.{Phases[i].Id}", ref seq);
+            }
+        }
     }
 }
 
 /// <summary>
-/// Unified simulation entity for Plants, Zombies, GridItems, Collectibles, Mechanisms, and Zones.
-/// Pure C# data object with zero Godot Node dependency.
+/// Unified continuous-2.5D simulation entity for Plants, Zombies, GridItems, Collectibles, Mechanisms.
+/// Owns mutable cloned Triggers/Phases/Behaviors so ChainInspectorPanel can live-edit or mutate any actor!
 /// </summary>
 public sealed class Entity
 {
     private int _nextBuffToken = 1;
+    private int _nextNodeSeq = 1;
 
     public EntityId Id { get; }
     public string DefId { get; }
+    public string DisplayName { get; set; }
     public EntityKind Kind { get; }
     public Team Team { get; set; }
-    public int Lane { get; set; }
-    public int Col { get; set; }
+    public Vec3 Pos { get; set; }
+    public Vec3 Vel { get; set; }
+    public int GridRow { get; set; } = -1;
+    public int GridCol { get; set; } = -1;
     public GridSlotLayer SlotLayer { get; set; }
-    public float X { get; set; }
-    public float Z { get; set; }
-    public float Vz { get; set; }
-    public float WidthSlots { get; set; }
-    public float HeightMin { get; set; }
-    public float HeightMax { get; set; }
+    public float RadiusSlots { get; set; }
     public ExposureState Exposure { get; set; } = ExposureState.Ground;
     public bool Alive { get; set; } = true;
     public int SpawnTick { get; }
@@ -111,58 +174,93 @@ public sealed class Entity
     public List<HealthLayer> ArmorLayers { get; } = new();
     public float CurrentHp { get; set; }
     public EntityTags BaseTags { get; set; }
+    public HashSet<string>? CustomTags { get; set; }
     public List<BuffInstance> Buffs { get; } = new();
     public List<AuraDef> Auras { get; } = new();
-    public Func<World, Entity, bool>? CustomTick { get; set; }
 
-    public string VisualProfileKey { get; set; }
+    // Unified data-driven brain: editable live in ChainInspectorPanel & mutated by GlitchTreeGenerator!
+    public List<TriggerSpec> Triggers { get; } = new();
+    public List<PhaseRuleSpec> Phases { get; } = new();
+    public List<BehaviorSpec> Behaviors { get; } = new();
+
+    public string VisualId { get; set; }
     public string VisualState { get; set; } = "idle";
     public uint GlitchSeed { get; set; }
 
-    // Per-entity separated timers & phase state (no shared timer collisions).
-    public float ActionTimer { get; set; }
-    public float SunTimer { get; set; }
-    public float PeriodicGlitchTimer { get; set; }
     public int LifetimeTicksRemaining { get; set; } = -1;
     public int PhaseStep { get; set; }
     public float PhaseTimer { get; set; }
     public float CollectibleValue { get; set; }
-    public ProjectileKind DefaultProjectileKind { get; set; }
-    public bool AttacksEnemies { get; set; }
-    public bool ProducesSun { get; set; }
+    public float BurningTickTimer { get; set; }
 
-    public Entity(EntityId id, UnitDef def, int lane, int col, float x, int spawnTick)
+    public Entity(EntityId id, ActorDef def, Vec3 pos, int gridRow, int gridCol, int spawnTick)
     {
         Id = id;
-        DefId = def.DefId;
-        Kind = def.Kind;
-        Team = def.DefaultTeam;
-        Lane = lane;
-        Col = col;
-        SlotLayer = def.SlotLayer;
-        X = x;
-        WidthSlots = def.WidthSlots;
-        HeightMin = def.HeightMin;
-        HeightMax = def.HeightMax;
+        DefId = def.Id;
+        DisplayName = string.IsNullOrWhiteSpace(def.DisplayName) ? def.Id : def.DisplayName;
+        Kind = def.ParseKind();
+        Team = def.ParseTeam();
+        Pos = pos;
+        GridRow = gridRow;
+        GridCol = gridCol;
+        SlotLayer = def.ParseSlotLayer();
+        RadiusSlots = MathF.Max(0.15f, def.RadiusSlots);
         SpawnTick = spawnTick;
-        BaseTags = def.BaseTags;
-        VisualProfileKey = def.VisualProfileKey;
+        VisualId = string.IsNullOrWhiteSpace(def.VisualId) ? def.Id : def.VisualId;
         GlitchSeed = def.GlitchSeed;
-        DefaultProjectileKind = def.DefaultProjectileKind;
-        CustomTick = def.CustomTick;
 
-        Stats.SetBase(StatId.MaxHp, def.BaseMaxHp);
-        Stats.SetBase(StatId.AttackInterval, def.BaseAttackInterval);
-        Stats.SetBase(StatId.Damage, def.BaseDamage);
-        Stats.SetBase(StatId.ProjectileSpeed, def.BaseProjectileSpeed);
-        Stats.SetBase(StatId.SunProduction, def.BaseSunProduction);
-        Stats.SetBase(StatId.BiteDps, def.BaseBiteDps);
-        Stats.SetBase(StatId.DetectionRange, def.BaseDetectionRange);
-        CurrentHp = def.BaseMaxHp;
+        BaseTags = TagCodec.ParseFlags(def.Tags, out var custom);
+        CustomTags = custom;
 
-        if (def.CreateArmorLayers != null)
+        foreach (var kv in def.Stats)
         {
-            ArmorLayers.AddRange(def.CreateArmorLayers(this));
+            if (StatCodec.TryParse(kv.Key, out var statId))
+            {
+                Stats.SetBase(statId, kv.Value);
+            }
+        }
+        CurrentHp = Stats.Get(StatId.MaxHp);
+
+        for (int i = 0; i < def.ArmorLayers.Count; i++)
+        {
+            var a = def.ArmorLayers[i];
+            var layerTags = TagCodec.ParseFlags(a.Tags, out _);
+            ArmorLayers.Add(new HealthLayer(a.Id, a.Hp, a.AbsorbsNonPiercing, layerTags));
+        }
+
+        for (int i = 0; i < def.Behaviors.Count; i++)
+        {
+            Behaviors.Add(def.Behaviors[i].Clone());
+        }
+
+        for (int i = 0; i < def.Triggers.Count; i++)
+        {
+            Triggers.Add(def.Triggers[i].Clone());
+        }
+
+        for (int i = 0; i < def.Phases.Count; i++)
+        {
+            Phases.Add(def.Phases[i].Clone());
+        }
+
+        EnsureInstanceNodeIds();
+    }
+
+    public void EnsureInstanceNodeIds()
+    {
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < Triggers.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(Triggers[i].Id)) Triggers[i].Id = $"t{i + 1}";
+            Triggers[i].Root?.EnsureNodeIds($"e{Id.Value}.{Triggers[i].Id}", ref _nextNodeSeq, used);
+        }
+        for (int i = 0; i < Phases.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(Phases[i].Id)) Phases[i].Id = $"p{i + 1}";
+            for (int s = 0; s < Phases[i].Steps.Count; s++)
+            {
+                Phases[i].Steps[s].EnsureNodeIds($"e{Id.Value}.{Phases[i].Id}", ref _nextNodeSeq, used);
+            }
         }
     }
 
@@ -171,10 +269,7 @@ public sealed class Entity
         get
         {
             EntityTags tags = BaseTags;
-            for (int i = 0; i < Buffs.Count; i++)
-            {
-                tags |= Buffs[i].AddedTags;
-            }
+            for (int i = 0; i < Buffs.Count; i++) tags |= Buffs[i].AddedTags;
             return tags;
         }
     }
@@ -184,18 +279,14 @@ public sealed class Entity
         get
         {
             LivenessAxes disabled = LivenessAxes.None;
-            for (int i = 0; i < Buffs.Count; i++)
-            {
-                disabled |= Buffs[i].DisabledAxes;
-            }
+            for (int i = 0; i < Buffs.Count; i++) disabled |= Buffs[i].DisabledAxes;
             return LivenessAxes.All & ~disabled;
         }
     }
 
     public bool HasAxis(LivenessAxes axis) => (EffectiveLiveness & axis) == axis;
-
     public bool HasTag(EntityTags tag) => (EffectiveTags & tag) == tag;
-
+    public bool HasTagName(string? tagName) => string.IsNullOrWhiteSpace(tagName) || TagCodec.Matches(EffectiveTags, CustomTags, tagName);
     public bool IsProtectedFromGlitch => HasTag(EntityTags.ProtectedFromGlitch);
 
     public void AddOrRefreshBuff(BuffInstance buff)
@@ -204,7 +295,6 @@ public sealed class Entity
         {
             return;
         }
-
         if (buff.StackPolicy == BuffStackPolicy.Refresh)
         {
             for (int i = 0; i < Buffs.Count; i++)
@@ -216,7 +306,6 @@ public sealed class Entity
                 }
             }
         }
-
         int token = _nextBuffToken++;
         buff.InstanceToken = token;
         Buffs.Add(buff);
@@ -261,10 +350,7 @@ public sealed class Entity
             var b = Buffs[i];
             if (b.IsPermanent) continue;
             b.RemainingTicks--;
-            if (b.RemainingTicks <= 0)
-            {
-                RemoveBuffAt(i);
-            }
+            if (b.RemainingTicks <= 0) RemoveBuffAt(i);
         }
     }
 
@@ -277,31 +363,72 @@ public sealed class Entity
 }
 
 /// <summary>
-/// Compact pooled projectile record stored in World.Projectiles (zero Godot Node2D allocation).
-/// Supports 3D height projection, piercing, Torchwood cell-pass rewrite, and MultiMesh rendering.
+/// Compact pooled continuous-2.5D projectile carrying additive DynamicsSpec[] and lazy EffectNode payload slots.
 /// </summary>
 public sealed class ProjectileRecord
 {
     public EntityId Id;
     public EntityId Source;
     public Team Team;
-    public ProjectileKind Kind;
+    public string VisualId = "visual:projectile.default";
     public EntityTags Tags;
-    public int Lane;
-    public int LastCellLane;
-    public int LastCellCol;
-    public float X;
-    public float YOffsetSlots; // Lateral offset for angled split shots
-    public float Z;
-    public float Vx;
-    public float Vy;
-    public float Vz;
-    public float Gravity;
+    public HashSet<string>? CustomTags;
+    public Vec3 Origin;
+    public Vec3 Pos;
+    public Vec3 Vel;
+    public float HeadingRad;
+    public float GravityZ;
     public float Damage;
-    public float Scale;
-    public int PierceRemaining;
-    public int RemainingTicks;
-    public bool Alive;
+    public float Scale = 1.0f;
+    public int PierceRemaining = 1;
+    public int BouncesRemaining;
+    public int RemainingTicks = 450;
+    public float AgeSeconds;
+    public int PayloadDepth;
+    public bool Alive = true;
     public uint GlitchSeed;
+
+    public List<DynamicsSpec>? Dynamics;
+    public ProjectileSlotsSpec? Slots;
+    public bool OnTimerFired;
+    public float WhileFlyingAccum;
+
     public HashSet<int>? HitEntityIds;
+    public HashSet<int>? PassedNearEntityIds;
+
+    // Compact ring buffer of recent 2.5D positions for crisp visual trail rendering (read-only by view).
+    public readonly Vec3[] Trail = new Vec3[18];
+    public int TrailCount;
+    public int TrailHead;
+
+    public void PushTrailPoint(Vec3 pos)
+    {
+        Trail[TrailHead] = pos;
+        TrailHead = (TrailHead + 1) % Trail.Length;
+        if (TrailCount < Trail.Length) TrailCount++;
+    }
+}
+
+/// <summary>
+/// Continuous-2.5D persistent spatial zone (ice field, gravity black hole, fire zone, haste pad).
+/// </summary>
+public sealed class ZoneRecord
+{
+    public EntityId Id;
+    public EntityId Source;
+    public Team Team;
+    public string ZoneId = "";
+    public string VisualId = "";
+    public Vec3 Center;
+    public float Radius;
+    public int RemainingTicks;
+    public float TickIntervalSeconds;
+    public float TickAccum;
+    public float MoveSpeedMul = 1.0f;
+    public float PullForce;
+    public bool PullProjectiles;
+    public EntityTags ExcludeTags;
+    public EffectNode? OnTickEach;
+    public int PayloadDepth;
+    public bool Alive = true;
 }

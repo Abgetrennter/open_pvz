@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-using ProceduralGlitch.Core;
-
 namespace OpenPvz.Core;
 
 public static class EventNames
@@ -10,115 +8,116 @@ public static class EventNames
     public const string WhenDamaged = "when_damaged";
     public const string WhenLayerDestroyed = "when_layer_destroyed";
     public const string OnDeath = "on_death";
-    public const string AnyZombieSpawned = "any_zombie_spawned";
-    public const string AnyEntityDied = "any_entity_died";
-    public const string AnyProjectileHit = "any_projectile_hit";
+    public const string ZombieSpawned = "zombie_spawned";
+    public const string EntityDied = "entity_died";
+    public const string ProjectileHit = "projectile_hit";
     public const string ProjectileFired = "projectile_fired";
 }
 
-/// <summary>Mutable Before-phase event allowing overlays/buffs/torchwood to rewrite or cancel shots.</summary>
-public struct BeforeFireProjectileEvent
+/// <summary>Mutable Before-phase event supporting explicit-order pipeline transforms (e.g. damage +5 vs x2).</summary>
+public struct MutableActionContext
 {
-    public EntityId Source;
-    public Team Team;
-    public int Lane;
-    public float X;
-    public float Z;
-    public ProjectileKind Kind;
-    public float Damage;
-    public float Speed;
-    public float Scale;
-    public int BurstCount;
-    public int PierceCount;
-    public float SpreadYPerShot;
-    public EntityTags ExtraTags;
-    public bool Cancelled;
-}
-
-/// <summary>Mutable Before-phase event fired when a projectile crosses into a GridCell (e.g. Torchwood).</summary>
-public struct BeforeProjectilePassCellEvent
-{
+    public EntityId SourceId;
+    public EntityId TargetId;
     public EntityId ProjectileId;
-    public int Lane;
-    public int Col;
-    public ProjectileKind Kind;
+    public Team Team;
+    public Vec3 Position;
     public float Damage;
     public float Scale;
+    public float SpeedMul;
+    public string VisualId;
     public EntityTags Tags;
-    public bool Cancelled;
-}
-
-/// <summary>Mutable Before-phase event before damage is applied to an entity.</summary>
-public struct BeforeDealDamageEvent
-{
-    public EntityId Source;
-    public EntityId Target;
-    public float Amount;
+    public HashSet<string>? CustomTags;
     public bool BypassArmor;
-    public EntityTags DamageTags;
     public bool Cancelled;
+
+    public bool HasTag(string? tagName) =>
+        string.IsNullOrWhiteSpace(tagName) || TagCodec.Matches(Tags, CustomTags, tagName);
+
+    public void ApplyModify(ModifyContextNode mod)
+    {
+        if (mod.Cancel)
+        {
+            Cancelled = true;
+            return;
+        }
+        if (mod.DamageAdd != 0f) Damage += mod.DamageAdd;
+        if (MathF.Abs(mod.DamageMul - 1f) > 1e-4f) Damage *= mod.DamageMul;
+        if (MathF.Abs(mod.ScaleMul - 1f) > 1e-4f) Scale *= mod.ScaleMul;
+        if (MathF.Abs(mod.SpeedMul - 1f) > 1e-4f) SpeedMul *= mod.SpeedMul;
+        if (!string.IsNullOrWhiteSpace(mod.SetVisualId)) VisualId = mod.SetVisualId!;
+
+        if (mod.AddTags.Count > 0)
+        {
+            Tags |= TagCodec.ParseFlags(mod.AddTags, out var extra);
+            if (extra != null)
+            {
+                CustomTags ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var t in extra) CustomTags.Add(t);
+            }
+        }
+        if (mod.RemoveTags.Count > 0)
+        {
+            Tags &= ~TagCodec.ParseFlags(mod.RemoveTags, out var remCustom);
+            if (remCustom != null && CustomTags != null)
+            {
+                foreach (var t in remCustom) CustomTags.Remove(t);
+            }
+        }
+    }
 }
 
-/// <summary>Immutable After-phase fact broadcast into unified RuleRuntime.</summary>
+/// <summary>Immutable After-phase fact broadcast into unified Trigger/EffectNode execution.</summary>
 public readonly struct AfterEvent
 {
     public string EventName { get; }
     public EntityId Source { get; }
     public EntityId Target { get; }
-    public int Lane { get; }
-    public float X { get; }
-    public float Z { get; }
-    public ProjectileKind ProjectileKind { get; }
+    public Vec3 Position { get; }
     public EntityTags Tags { get; }
+    public IReadOnlySet<string>? CustomTags { get; }
     public float Value { get; }
+    public float HeadingDeg { get; }
+    public int PayloadDepth { get; }
 
     public AfterEvent(
         string eventName,
         EntityId source,
         EntityId target,
-        int lane,
-        float x,
-        float z,
-        ProjectileKind projectileKind = ProjectileKind.Pea,
+        Vec3 position,
         EntityTags tags = EntityTags.None,
-        float value = 0f)
+        IReadOnlySet<string>? customTags = null,
+        float value = 0f,
+        float headingDeg = 0f,
+        int payloadDepth = 0)
     {
         EventName = eventName;
         Source = source;
         Target = target;
-        Lane = lane;
-        X = x;
-        Z = z;
-        ProjectileKind = projectileKind;
+        Position = position;
         Tags = tags;
+        CustomTags = customTags;
         Value = value;
+        HeadingDeg = headingDeg;
+        PayloadDepth = payloadDepth;
     }
+
+    public bool HasTag(string? tagName) =>
+        string.IsNullOrWhiteSpace(tagName) || TagCodec.Matches(Tags, CustomTags, tagName);
 }
 
-public delegate void BeforeFireHandler(World world, Entity? owner, ref BeforeFireProjectileEvent ev);
-public delegate void BeforePassCellHandler(World world, Entity? owner, ref BeforeProjectilePassCellEvent ev);
-public delegate void BeforeDamageHandler(World world, Entity? owner, ref BeforeDealDamageEvent ev);
-public delegate bool AfterRuleHandler(World world, Entity? owner, in AfterEvent ev);
-
 /// <summary>
-/// Unified rule unit attached via BuffInstance (on Entity, GridCell, or World).
-/// Supports Before-phase interception, single After-phase handlers, and TMTRAINER ProceduralRule chains.
+/// Runtime rule binding attached via BuffInstance (World overlay or Entity passive).
+/// Unifies data-driven TriggerSpec &amp; PhaseRuleSpec with zero dual-track hacks.
 /// </summary>
 public sealed class RuleBinding
 {
     public string RuleId { get; }
-    public int Priority { get; }
-    public BeforeFireHandler? OnBeforeFire { get; init; }
-    public BeforePassCellHandler? OnBeforePassCell { get; init; }
-    public BeforeDamageHandler? OnBeforeDamage { get; init; }
-    public string? AfterEventName { get; init; }
-    public AfterRuleHandler? OnAfterEvent { get; init; }
-    public IReadOnlyList<ProceduralRule>? ProceduralRules { get; init; }
-    public Func<World, Entity?, ProceduralRule, AfterEvent, bool>? ProceduralExecutor { get; init; }
+    public TriggerSpec? Trigger { get; init; }
+    public PhaseRuleSpec? PhaseRule { get; init; }
 
-    public RuleBinding(string ruleId, int priority = 0)
+    public RuleBinding(string ruleId)
     {
         RuleId = ruleId;
-        Priority = priority;
     }
 }

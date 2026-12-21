@@ -1,0 +1,22 @@
+{
+  "id": "pvz1:dolphin_rider",
+  "display_name": "海豚僵尸",
+  "kind": "zombie",
+  "team": "zombie",
+  "tags": ["zombie", "aquatic"],
+  "visual_id": "visual:pvz1.dolphin_rider",
+  "stats": { "max_hp": 500 },
+  "behaviors": [
+    {
+      "type": "leap_once_over_blocker",
+      "ride_speed_min": 0.89,
+      "ride_speed_max": 0.91,
+      "land_speed_min": 0.23,
+      "land_speed_max": 0.37,
+      "leap_duration": 0.65,
+      "leap_speed": 1.45,
+      "leap_height": 0.95
+    },
+    { "type": "walk_and_bite", "speed_min": 0.23, "speed_max": 0.37, "bite_dps": 100 }
+  ]
+}

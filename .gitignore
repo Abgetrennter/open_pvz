@@ -3,11 +3,13 @@
 /android/
 /artifacts/validation/
 /artifacts/capture/
+/artifacts/exported/
 *.exe
 *.uid
 .claude/
 local_refs/
 local_extensions/
+local_packs/
 .qoder/
 
 # .NET / C# build outputs

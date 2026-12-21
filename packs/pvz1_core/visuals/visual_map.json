@@ -1,0 +1,20 @@
+{
+  "entries": {
+    "visual:pvz1.sunflower":       { "kind": "placeholder", "shape": "plant_sun",     "color": "#F5CF28", "accent": "#7A4212" },
+    "visual:pvz1.peashooter":      { "kind": "placeholder", "shape": "plant_shooter", "color": "#38D146", "accent": "#176B22" },
+    "visual:pvz1.snowpea":         { "kind": "placeholder", "shape": "plant_shooter", "color": "#4ECBF7", "accent": "#185E91" },
+    "visual:pvz1.wallnut":         { "kind": "placeholder", "shape": "plant_nut",     "color": "#B37438", "accent": "#5A3314" },
+    "visual:pvz1.torchwood":       { "kind": "placeholder", "shape": "plant_torch",   "color": "#F55D1C", "accent": "#FFD033" },
+    "visual:pvz1.basic_zombie":    { "kind": "placeholder", "shape": "zombie_basic",  "color": "#74946E", "accent": "#4A3A2E" },
+    "visual:pvz1.conehead_zombie": { "kind": "placeholder", "shape": "zombie_cone",   "color": "#74946E", "accent": "#F28B1D" },
+    "visual:pvz1.dolphin_rider":   { "kind": "placeholder", "shape": "zombie_dolphin","color": "#45A3D4", "accent": "#E8F6FF" },
+    "visual:pvz1.lawn_mower":      { "kind": "placeholder", "shape": "mower",         "color": "#DE2E2E", "accent": "#D8DEE6" },
+    "visual:pvz1.grave":           { "kind": "placeholder", "shape": "grave",         "color": "#6B707A", "accent": "#3C4047" },
+    "visual:pvz1.sun_drop":        { "kind": "placeholder", "shape": "sun",           "color": "#FFEB3B", "accent": "#FF9800" },
+    "visual:pvz1.pea":             { "kind": "placeholder", "shape": "disc",          "color": "#47E542" },
+    "visual:pvz1.snow_pea":        { "kind": "placeholder", "shape": "disc",          "color": "#5CE0FF" },
+    "visual:pvz1.fire_pea":        { "kind": "placeholder", "shape": "disc",          "color": "#FF6A1A" },
+    "visual:glitch.orb":           { "kind": "placeholder", "shape": "disc",          "color": "#E03BFF" },
+    "visual:pvz1.stage_day":       { "kind": "placeholder", "shape": "stage_grass",   "color": "#398C39", "accent": "#2E7A30" }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "pvz1:snow_pea",
+  "display_name": "寒冰射手",
+  "kind": "plant",
+  "team": "plant",
+  "tags": ["plant", "pea", "ice"],
+  "visual_id": "visual:pvz1.snowpea",
+  "sun_cost": 175,
+  "cooldown": 7.5,
+  "stats": { "max_hp": 300, "attack_interval": 1.4, "damage": 20 },
+  "triggers": [
+    {
+      "id": "shoot_snow_pea",
+      "on": "periodically",
+      "when": { "has_target_ahead_range": 9.5 },
+      "root": {
+        "type": "spawn_projectile",
+        "visual_id": "visual:pvz1.snow_pea",
+        "tags": ["pea", "ice"],
+        "damage": "@stat.damage",
+        "dynamics": [
+          { "type": "linear", "speed": 4.2 }
+        ],
+        "slots": {
+          "on_hit": {
+            "type": "sequence",
+            "chain_mode": false,
+            "steps": [
+              { "type": "damage", "amount": "@stat.damage" },
+              { "type": "apply_status", "status": "slowed", "duration": 4.0, "required_context_tag": "ice" }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

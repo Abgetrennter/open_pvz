@@ -1,0 +1,31 @@
+{
+  "id": "pvz1:torchwood",
+  "display_name": "火炬树桩",
+  "kind": "plant",
+  "team": "plant",
+  "tags": ["plant", "fire"],
+  "visual_id": "visual:pvz1.torchwood",
+  "sun_cost": 175,
+  "cooldown": 7.5,
+  "stats": { "max_hp": 300 },
+  "phases": [
+    {
+      "id": "ignite_normal_pea",
+      "phase": "before_projectile_pass_near",
+      "order": 10,
+      "when": { "radius": 0.55, "has_tag": "pea", "not_tag": "ice,fire" },
+      "steps": [
+        { "type": "modify_context", "damage_mul": 2.0, "scale_mul": 1.2, "add_tags": ["fire"], "set_visual": "visual:pvz1.fire_pea" }
+      ]
+    },
+    {
+      "id": "thaw_ice_pea",
+      "phase": "before_projectile_pass_near",
+      "order": 20,
+      "when": { "radius": 0.55, "has_tag": "ice" },
+      "steps": [
+        { "type": "modify_context", "remove_tags": ["ice"], "set_visual": "visual:pvz1.pea" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "pvz1:lawn_mower",
+  "display_name": "小推车",
+  "kind": "mechanism",
+  "team": "plant",
+  "tags": ["mechanism", "vehicle", "protected_from_glitch"],
+  "visual_id": "visual:pvz1.lawn_mower",
+  "stats": { "max_hp": 99999 },
+  "behaviors": [
+    { "type": "lane_sweep_mechanism", "trigger_radius": 0.55, "sweep_speed": 5.5, "kill_radius": 0.58 }
+  ]
+}

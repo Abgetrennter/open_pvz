@@ -1,0 +1,10 @@
+{
+  "id": "pvz1:sun_drop",
+  "display_name": "阳光",
+  "kind": "collectible",
+  "team": "plant",
+  "tags": ["sun"],
+  "visual_id": "visual:pvz1.sun_drop",
+  "radius": 0.25,
+  "stats": { "max_hp": 1 }
+}

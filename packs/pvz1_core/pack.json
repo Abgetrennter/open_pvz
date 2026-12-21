@@ -1,0 +1,9 @@
+{
+  "pack_id": "pvz1_core",
+  "display_name": "PvZ 1 Classic Core Pack (Public)",
+  "version": "1.0.0",
+  "load_order": 10,
+  "publish_policy": "public",
+  "contains_original_assets": false,
+  "generated_from_private_source": false
+}

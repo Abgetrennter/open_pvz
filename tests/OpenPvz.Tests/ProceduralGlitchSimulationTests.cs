@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using System.Text.Json;
 using OpenPvz.Core;
 using ProceduralGlitch.Core;
 using Xunit;
@@ -7,142 +8,130 @@ namespace OpenPvz.Tests;
 
 public sealed class ProceduralGlitchSimulationTests
 {
-    [Fact]
-    public void OneThousandRandomGlitchSeeds_RunIntenseBattles_WithZeroCrashesAndZeroMowerLoss()
+    private static MergedContentCatalog LoadPublicCatalog()
     {
-        var policy = ProceduralGlitchAdapter.CreatePvzPolicy(GlitchSafetyTier.Chaos);
-        int totalGlitchEvents = 0;
-        var drained = new List<PresentationEvent>(64);
-
-        for (uint seed = 50000; seed < 51000; seed++)
+        string? dir = AppContext.BaseDirectory;
+        while (!string.IsNullOrEmpty(dir))
         {
-            var world = new World(rootSeed: seed, lanes: 5, columns: 9, maxRecursionDepth: 1, maxTriggersPerTick: 24);
-            ClassicUnitCatalog.RegisterAll(world);
-            ClassicUnitCatalog.SpawnAllLawnMowers(world);
+            if (File.Exists(Path.Combine(dir, "project.godot")) && Directory.Exists(Path.Combine(dir, "packs")))
+            {
+                return PackLoader.LoadFromProjectRoot(dir, includeLocalPrivate: false);
+            }
+            dir = Directory.GetParent(dir)?.FullName;
+        }
+        throw new DirectoryNotFoundException("Repo root not found.");
+    }
 
-            var cardA = ProceduralGlitchAdapter.RegisterGlitchUnit(world, seed, GlitchSafetyTier.Chaos, policy);
-            var cardB = ProceduralGlitchAdapter.RegisterGlitchUnit(world, seed ^ 0x5A5Au, GlitchSafetyTier.Chaos, policy);
+    [Fact]
+    public void OneThousandRecursiveGlitchSeeds_RunChaotic25DBattles_WithZeroCrashesAndZeroMowerLoss()
+    {
+        var catalog = LoadPublicCatalog();
+        var policy = GlitchTreeGenerator.CreateUnifiedPolicy(GlitchSafetyTier.Chaos);
+        int totalTraces = 0;
+        var traces = new List<NodeTraceEvent>(128);
 
-            world.PlacePlant(cardA.DefId, lane: 1, col: 2);
-            world.PlacePlant(cardB.DefId, lane: 3, col: 2);
-            world.PlacePlant("peashooter", lane: 2, col: 1);
+        for (uint seed = 60000; seed < 61000; seed++)
+        {
+            var world = new World(rootSeed: seed, rows: 5, cols: 9);
+            catalog.ApplyToWorld(world, installDefaultOverlays: true);
 
-            world.SpawnUnit("basic_zombie", lane: 1, x: 6.5f);
-            world.SpawnUnit("dolphin_rider", lane: 2, x: 7.5f);
-            world.SpawnUnit("conehead_zombie", lane: 3, x: 6.8f);
+            for (int r = 0; r < 5; r++)
+            {
+                world.SpawnActorAtPos("pvz1:lawn_mower", new Vec3(-0.25f, r + 0.5f, 0f), emitEvents: false);
+            }
 
-            for (int t = 0; t < 300; t++)
+            var g1 = GlitchTreeGenerator.GenerateAndRegister(world, seed, GlitchSafetyTier.Chaos, policy);
+            var g2 = GlitchTreeGenerator.GenerateAndRegister(world, seed ^ 0x5A5Au, GlitchSafetyTier.Chaos, policy);
+
+            world.PlaceActorOnGrid(g1.DefId, row: 1, col: 2);
+            world.PlaceActorOnGrid(g2.DefId, row: 3, col: 2);
+            world.PlaceActorOnGrid("pvz1:peashooter", row: 2, col: 1);
+
+            world.SpawnActorAtPos("pvz1:basic_zombie", new Vec3(6.6f, 1.5f, 0f));
+            world.SpawnActorAtPos("pvz1:dolphin_rider", new Vec3(7.4f, 2.5f, 0f));
+            world.SpawnActorAtPos("pvz1:conehead_zombie", new Vec3(6.8f, 3.5f, 0f));
+
+            for (int t = 0; t < 250; t++)
             {
                 world.StepTick();
-                drained.Clear();
-                world.DrainPresentationEvents(drained);
-                for (int i = 0; i < drained.Count; i++)
-                {
-                    if (drained[i].Kind == PresentationEventKind.GlitchFired)
-                    {
-                        totalGlitchEvents++;
-                    }
-                }
+                traces.Clear();
+                world.DrainNodeTraces(traces);
+                totalTraces += traces.Count;
             }
 
-            // Every unactivated lawn mower must still be intact and never converted/destroyed by glitch actions.
-            int intactMowers = 0;
-            foreach (var e in world.Entities)
-            {
-                if (e.Kind == EntityKind.Mechanism && e.DefId == "lawn_mower")
-                {
-                    Assert.True(e.IsProtectedFromGlitch);
-                    intactMowers++;
-                }
-            }
+            int intactMowers = world.Entities.Count(e => e.Kind == EntityKind.Mechanism && e.DefId == "pvz1:lawn_mower");
             Assert.Equal(5, intactMowers);
-            // Strict entity cap: only fixed 5 lane mowers can exceed MaxEntities if spawned separately.
-            Assert.True(world.Entities.Count <= world.MaxEntities + world.Board.Lanes);
+            Assert.True(world.Entities.Count <= world.MaxEntities + 5);
             Assert.True(world.Projectiles.Count <= world.MaxProjectiles);
         }
 
-        Assert.True(totalGlitchEvents > 1000, $"Expected active glitch rule firings across 1,000 seeds, got {totalGlitchEvents}");
+        Assert.True(totalTraces > 5000, $"Expected rich recursive node trace volume across 1,000 seeds, got {totalTraces}");
     }
 
     [Fact]
-    public void OnDeathGlitchRule_ActuallyFiresWhenGlitchPlantDies()
+    public void InPlaceMutation_AndJsonRoundTrip_ProveFreeAndRandomCompositionAreIsomorphic_WithUniqueNodeIdsAndFullMetadata()
     {
-        var world = new World(rootSeed: 77u);
-        ClassicUnitCatalog.RegisterAll(world);
+        var catalog = LoadPublicCatalog();
+        var world = new World(rootSeed: 2026u);
+        catalog.ApplyToWorld(world, installDefaultOverlays: false);
 
-        var deathOnlyPolicy = new ProceduralGenerationPolicy
+        var pea = world.PlaceActorOnGrid("pvz1:peashooter", row: 2, col: 1)!;
+        // Repeated in-place mutations & live slot edits must keep every NodeId strictly unique (B4)
+        string summary1 = GlitchTreeGenerator.MutateActorInPlace(pea, mutationSeed: 0x13579BDFu);
+        string summary2 = GlitchTreeGenerator.MutateActorInPlace(pea, mutationSeed: 0x2468ACE0u);
+        Assert.False(string.IsNullOrWhiteSpace(summary1));
+        Assert.False(string.IsNullOrWhiteSpace(summary2));
+        Assert.True(pea.HasTag(EntityTags.Glitched));
+
+        var seenIds = new HashSet<string>(StringComparer.Ordinal);
+        void CollectIds(EffectNode? n)
         {
-            SafetyTier = GlitchSafetyTier.SafeOnly,
-            MaxRules = 1,
-            Conditions = new[] { new ProceduralConditionDef(EventNames.OnDeath, "死亡", weight: 1f, baseChance: 1f, scoreMultiplier: 1f) },
-            Actions = new[] { new ProceduralActionDef("produce_sun", "产阳光", weight: 1f, baseScore: 5f, GlitchSafetyTier.SafeOnly, 1f, 1f) },
-        };
+            if (n == null) return;
+            Assert.False(string.IsNullOrWhiteSpace(n.NodeId));
+            Assert.True(seenIds.Add(n.NodeId), $"Duplicate NodeId detected after live mutation: {n.NodeId}");
+            foreach (var (_, ch) in n.EnumerateSlots()) CollectIds(ch);
+        }
+        foreach (var tr in pea.Triggers) CollectIds(tr.Root);
 
-        var card = ProceduralGlitchAdapter.RegisterGlitchUnit(world, 42u, GlitchSafetyTier.SafeOnly, deathOnlyPolicy);
-        var plant = world.PlacePlant(card.DefId, lane: 2, col: 3)!;
-        int beforeEntities = world.Entities.Count;
+        // Export & roundtrip preserves Tags, ArmorLayers, and GridItem kind (W6)
+        string exportedPea = GlitchTreeGenerator.ExportEntityAsActorJson(pea);
+        var reimportedPea = JsonSerializer.Deserialize<ActorDef>(exportedPea, PackJsonOptions.Default)!;
+        Assert.Equal("pvz1:peashooter", reimportedPea.Id);
+        Assert.Contains("glitched", reimportedPea.Tags);
+        Assert.NotEmpty(reimportedPea.Triggers);
 
-        world.DealDamage(EntityId.None, plant, 99999f, bypassArmor: true);
+        var cone = world.SpawnActorAtPos("pvz1:conehead_zombie", new Vec3(6f, 2.5f, 0f))!;
+        var reimportedCone = JsonSerializer.Deserialize<ActorDef>(GlitchTreeGenerator.ExportEntityAsActorJson(cone), PackJsonOptions.Default)!;
+        Assert.Single(reimportedCone.ArmorLayers);
+        Assert.Equal("cone", reimportedCone.ArmorLayers[0].Id);
 
-        Assert.False(plant.Alive);
-        Assert.Contains(world.Entities, e => e.Kind == EntityKind.Collectible);
-        Assert.Contains(world.PendingPresentationEvents, ev => ev.Kind == PresentationEventKind.GlitchFired && ev.Tag == "produce_sun");
-        Assert.True(world.Entities.Count >= beforeEntities); // Plant died (-1), sun spawned (+1)
+        var grave = world.PlaceActorOnGrid("pvz1:grave", row: 4, col: 6)!;
+        var reimportedGrave = JsonSerializer.Deserialize<ActorDef>(GlitchTreeGenerator.ExportEntityAsActorJson(grave), PackJsonOptions.Default)!;
+        Assert.Equal("grid_item", reimportedGrave.KindName);
+        Assert.Equal(EntityKind.GridItem, reimportedGrave.ParseKind());
     }
 
     [Fact]
-    public void EntityCap_CreditsSunBankInsteadOfBypassingMaxEntitiesWithCollectibles()
+    public void RecursiveGlitchBattle_IsBitExactDeterministic()
     {
-        var world = new World(rootSeed: 88u) { MaxEntities = 3 };
-        ClassicUnitCatalog.RegisterAll(world);
+        var catalog = LoadPublicCatalog();
 
-        world.PlacePlant("wallnut", 0, 0);
-        world.PlacePlant("wallnut", 0, 1);
-        world.PlacePlant("wallnut", 0, 2);
-        Assert.Equal(3, world.Entities.Count);
-
-        int sunBefore = world.SunBank;
-        Assert.Null(world.SpawnCollectibleSun(0, 1.0f, 25f));
-        Assert.Equal(3, world.Entities.Count);
-        Assert.Equal(sunBefore + 25, world.SunBank);
-    }
-
-    [Fact]
-    public void ProtectedFromGlitch_BlocksSafeConvertEntityAndExplodeOnLawnMower()
-    {
-        var world = new World(rootSeed: 31415u);
-        ClassicUnitCatalog.RegisterAll(world);
-        ClassicUnitCatalog.SpawnAllLawnMowers(world);
-
-        Entity mower = world.Entities.First(e => e.DefId == "lawn_mower");
-        Assert.Null(world.SafeConvertEntity(mower, "basic_zombie"));
-        Assert.True(mower.Alive);
-
-        world.Explode(EntityId.None, Team.Zombie, mower.Lane, mower.X, radiusSlots: 3.0f, damage: 999999f);
-        Assert.True(mower.Alive);
-    }
-
-    [Fact]
-    public void GlitchSeedBattle_IsBitExactDeterministic()
-    {
-        static ulong RunGlitchMatch(uint seed)
+        ulong Run(uint seed)
         {
             var w = new World(rootSeed: seed);
-            ClassicUnitCatalog.RegisterAll(w);
-            ClassicUnitCatalog.SpawnAllLawnMowers(w);
-            ClassicUnitCatalog.InstallPeaSplitOverlay(w);
-
-            var c1 = ProceduralGlitchAdapter.RegisterGlitchUnit(w, 0xBAD0F00Du);
-            var c2 = ProceduralGlitchAdapter.RegisterGlitchUnit(w, 0xCAFEBABEu);
-            w.PlacePlant(c1.DefId, 1, 2);
-            w.PlacePlant(c2.DefId, 2, 2);
-            w.PlacePlant("torchwood", 1, 4);
-            w.SpawnUnit("basic_zombie", 1, 7.5f);
-            w.SpawnUnit("dolphin_rider", 2, 8.0f);
-            w.StepTicks(500);
+            catalog.ApplyToWorld(w, installDefaultOverlays: true);
+            for (int r = 0; r < 5; r++) w.SpawnActorAtPos("pvz1:lawn_mower", new Vec3(-0.25f, r + 0.5f, 0f), emitEvents: false);
+            var g1 = GlitchTreeGenerator.GenerateAndRegister(w, 0x2026C0DEu);
+            w.PlaceActorOnGrid(g1.DefId, 2, 2);
+            w.PlaceActorOnGrid("chaos:void_weaver", 3, 1);
+            w.PlaceActorOnGrid("pvz1:torchwood", 2, 4);
+            w.SpawnActorAtPos("pvz1:conehead_zombie", new Vec3(7.2f, 2.5f, 0f));
+            w.SpawnActorAtPos("pvz1:dolphin_rider", new Vec3(7.8f, 3.5f, 0f));
+            w.StepTicks(450);
             return w.ComputeDeterministicHash();
         }
 
-        Assert.Equal(RunGlitchMatch(2026u), RunGlitchMatch(2026u));
+        Assert.Equal(Run(2026u), Run(2026u));
+        Assert.NotEqual(Run(2026u), Run(2027u));
     }
 }

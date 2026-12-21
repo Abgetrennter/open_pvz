@@ -1,0 +1,8 @@
+{
+  "entries": {
+    "visual:chaos.void_weaver": { "kind": "placeholder", "shape": "plant_void", "color": "#9B38F5", "accent": "#30F2E8" },
+    "visual:zone.blackhole":    { "kind": "placeholder", "shape": "zone_void",  "color": "#5B1E9C", "accent": "#D64DFF" },
+    "visual:zone.ice":          { "kind": "placeholder", "shape": "zone_ice",   "color": "#64C8FF", "accent": "#D4F2FF" },
+    "visual:zone.haste":        { "kind": "placeholder", "shape": "zone_haste", "color": "#FFB830", "accent": "#FFF0A6" }
+  }
+}
